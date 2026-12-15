@@ -1,0 +1,8 @@
+{
+  "name": "Judy // Offline Mentor",
+  "short_name": "Judy",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1115",
+  "theme_color": "#161920"
+}
