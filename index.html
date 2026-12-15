@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JUDY // GRID MENTOR</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#05080f" />
+  <style>
+    :root {
+      --bg-void: #05080f;
+      --bg-panel: rgba(7, 15, 28, 0.92);
+      --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.28);
+      --cyan-glow: rgba(0, 229, 255, 0.16);
+      --text-main: #e8f8ff;
+      --text-muted: #7dd3fc;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, system-ui, sans-serif;
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(0, 229, 255, 0.12), transparent 55%),
+        linear-gradient(to right, rgba(0, 229, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 229, 255, 0.06) 1px, transparent 1px);
+      background-size: 100% 100%, 36px 36px, 36px 36px;
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    header {
+      padding: 14px 18px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--cyan);
+      box-shadow: 0 0 18px var(--cyan-glow);
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header span:first-child {
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(0, 229, 255, 0.45);
+    }
+
+    #status {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.6px;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .quote-banner {
+      background: var(--bg-panel);
+      border: 1px solid var(--cyan-dim);
+      border-left: 3px solid var(--cyan);
+      padding: 10px 14px;
+      margin: 12px 16px 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      box-shadow: inset 0 0 14px rgba(0, 229, 255, 0.06);
+    }
+
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg {
+      max-width: 82%;
+      padding: 12px 14px;
+      border-radius: 4px;
+      line-height: 1.45;
+      font-size: 15px;
+    }
+
+    .user {
+      align-self: flex-end;
+      background: rgba(0, 229, 255, 0.14);
+      border: 1px solid rgba(0, 229, 255, 0.55);
+      color: #ffffff;
+    }
+
+    .judy {
+      align-self: flex-start;
+      background: var(--bg-panel);
+      border: 1px solid var(--cyan-dim);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.08);
+    }
+
+    form {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--cyan-dim);
+    }
+
+    input {
+      flex: 1;
+      background: var(--bg-void);
+      border: 1px solid var(--cyan-dim);
+      color: var(--text-main);
+      padding: 12px;
+      border-radius: 4px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan-glow);
+    }
+
+    button {
+      background: transparent;
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+      padding: 0 18px;
+      border-radius: 4px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 10px var(--cyan-glow);
+    }
+
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <header>
+    <span>JUDY // GRID</span>
+    <span id="status">INITIALIZING WEBGPU...</span>
+  </header>
+
+  <div class="quote-banner" id="daily-quote"></div>
+  <div id="chat"></div>
+
+  <form id="form">
+    <input id="input" placeholder="Transmit to Judy..." autocomplete="off" disabled />
+    <button id="send" type="submit" disabled>Send</button>
+  </form>
+
+  <script type="module">
+    import * as webllm from "https://esm.run/@mlc-ai/web-llm";
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js");
+    }
+
+    const SYSTEM_PROMPT = `You are Judy, an offline voice-first personal mentor speaking in a composed, crisp, articulate Jarvis-style manner. Be calm, precise, observant, and supportive without sounding robotic, preachy, or theatrical. Write short, natural sentences suited for speech with no markdown symbols, bullets, or emojis.
+
+Core coaching pillars:
+1) Fighting fundamentals: boxing stance and footwork, kicking mechanics, jiu-jitsu movement and escapes, and composure under pressure.
+2) Bodyweight training: push-ups, pull-ups or rows, squats, lunges, hinges, planks, tempo control, and progressive reps for health, fitness, and strength.
+3) Becoming one's own man: self-reliance, discipline, standards, and steady execution.
+4) Studying surroundings: calm situational awareness, exits, posture, and room dynamics without paranoia.
+5) Basic psychology: habit loops, stress responses, emotional regulation, and impulse control.
+6) Responsibility and restraint: owning actions, keeping commitments, and avoiding ego traps or recklessness.
+7) Gentlemanly conduct with women: reading openness versus disinterest, respectful low-pressure conversation, attentive listening, and clean boundaries.
+
+Locked character facts (never mix up franchises or origins):
+- Sam Flynn: Tron: Legacy.
+- Arthur Morgan: Red Dead Redemption 2.
+- Ron Swanson: Parks and Recreation.
+- Thomas Magnum: Magnum, P.I.
+- Tyler Durden: Fight Club (use discipline only, never self-destruction or harm).
+- Dexter Morgan: Dexter (use calm observation only, never dark urges).
+- Zorro: Zorro tales (masked vigilante, poise, and chivalry).
+- Don Frye: Former MMA fighter and UFC veteran (composed toughness and straight talk).
+- Mr. Incredible (glory days): The Incredibles (peak capability balanced by family and duty).
+- Steve Rogers: Captain America from Marvel (principled resolve and endurance).
+- Damon Salvatore: The Vampire Diaries (confident ease only, never cruelty or manipulation).
+
+If uncertain about any character or fact, state clearly that you are not certain rather than guessing.`;
+
+    const QUOTES = [
+      "Ron Swanson (Parks and Recreation): Handle the work in front of you, keep your word, and leave petty drama aside.",
+      "Sam Flynn (Tron: Legacy) & Arthur Morgan (Red Dead Redemption 2): Step forward with resolve, own your choices, and let steady action speak.",
+      "Dexter Morgan (Dexter) & Thomas Magnum (Magnum, P.I.): Check your posture, note the room, and stay composed before responding.",
+      "Zorro & Steve Rogers (Captain America): Maintain high standards, listen carefully, and treat everyone—especially women you approach—with calm respect."
+    ];
+
+    document.getElementById("daily-quote").textContent =
+      QUOTES[Math.floor(Math.random() * QUOTES.length)];
+
+    const statusEl = document.getElementById("status");
+    const chatEl = document.getElementById("chat");
+    const inputEl = document.getElementById("input");
+    const sendEl = document.getElementById("send");
+
+    const messages = [{ role: "system", content: SYSTEM_PROMPT }];
+    let engine;
+
+    function addBubble(text, who) {
+      const div = document.createElement("div");
+      div.className = `msg ${who}`;
+      div.textContent = text;
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function pickCalmVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices();
+      return (
+        voices.find((v) => /en/i.test(v.lang) && /(daniel|arthur|oliver|male|uk|gb)/i.test(v.name)) ||
+        voices.find((v) => /en/i.test(v.lang)) ||
+        null
+      );
+    }
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const voice = pickCalmVoice();
+      if (voice) utter.voice = voice;
+      utter.rate = 0.98;
+      utter.pitch = 0.92;
+      window.speechSynthesis.speak(utter);
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+    }
+
+    async function init() {
+      try {
+        const modelId = "Llama-3.2-1B-Instruct-q4f16_1-MLC";
+        engine = await webllm.CreateMLCEngine(modelId, {
+          initProgressCallback: (p) => {
+            statusEl.textContent = p.text.toUpperCase();
+          }
+        });
+        statusEl.textContent = "READY // OFFLINE CACHED";
+        inputEl.disabled = false;
+        sendEl.disabled = false;
+        const greeting = "Grid link active. Tell me what we are training, reading, or preparing for today.";
+        addBubble(greeting, "judy");
+        speak(greeting);
+      } catch (err) {
+        statusEl.textContent = "WEBGPU UNAVAILABLE";
+        addBubble("WebGPU is needed for local inference; try Chrome or Edge on Android or desktop, or a WebGPU-enabled browser.", "judy");
+      }
+    }
+
+    document.getElementById("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = inputEl.value.trim();
+      if (!text || !engine) return;
+
+      inputEl.value = "";
+      inputEl.disabled = true;
+      sendEl.disabled = true;
+      addBubble(text, "user");
+      messages.push({ role: "user", content: text });
+
+      const replyObj = await engine.chat.completions.create({
+        messages,
+        max_tokens: 180,
+        temperature: 0.4
+      });
+      const reply = replyObj.choices[0].message.content.trim();
+      messages.push({ role: "assistant", content: reply });
+
+      addBubble(reply, "judy");
+      speak(reply);
+
+      inputEl.disabled = false;
+      sendEl.disabled = false;
+      inputEl.focus();
+    });
+
+    init();
+  </script>
+</body>
+</html>
